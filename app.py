@@ -1179,8 +1179,20 @@ def submit_test():
                     "error": "Missing required field: school_grade"
                 }), 400
         
+            grade_text = str(school_grade_raw).strip()
+            if grade_text.casefold().startswith("year "):
+                grade_text = grade_text[5:].strip()
+            try:
+                student_year = int(grade_text)
+            except ValueError:
+                return jsonify({
+                    "success": False,
+                    "error": "Enter the student's current year as a number, for example 6 or Year 6.",
+                }), 400
+            data["school_grade"] = str(student_year)
+
             # YEAR 5 SINGLE-TEST DIAGNOSTIC
-            if str(school_grade_raw) == "5" and int(data["test_grade"]) == 4:
+            if student_year == 5 and int(data["test_grade"]) == 4:
                 store_first_test(student_key, data, None)
                 result = send_single_test_results_email(data)
 
@@ -1199,7 +1211,6 @@ def submit_test():
             }), 500
 
 
-            student_year = int(school_grade_raw)
             first_test_year = int(data["test_grade"])
             expected_second_year = calculate_expected_second_year(student_year, first_test_year)
 
