@@ -379,6 +379,19 @@ def send_brevo_email(to_email, to_name, subject, html_content):
 # EMAIL TEMPLATES
 # ============================================================================
 
+
+def booking_contact_html():
+    email = os.environ.get("BOOKING_SUPPORT_EMAIL", "").strip()
+    if not email:
+        return ""
+
+    return (
+        '<p style="font-size:14px; color:#555; margin-top:16px;">'
+        'If the booking link does not open, email '
+        f'<a href="mailto:{quote(email, safe="@")}">{escape(email)}</a> '
+        'for help arranging your free consultation.</p>'
+    )
+
 def send_first_test_email(data):
     try:
         student_full_name = data["student_name"]
@@ -547,6 +560,7 @@ def send_single_test_results_email(data):
                    style="display:inline-block; background:linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:white; padding:16px 28px; border-radius:8px; text-decoration:none; font-weight:bold;">
                     Book My Free Consultation
                 </a>
+                {booking_contact_html()}
             </div>
                 <p style="font-size: 14px; color: #666;">
                     Best regards,<br>
@@ -667,6 +681,7 @@ def send_combined_results_email(first_test, second_test):
                        style="display:inline-block; background:linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:white; padding:16px 32px; text-decoration:none; border-radius:10px; font-size:18px; font-weight:bold;">
                        Book My Free Consultation
                     </a>
+                    {booking_contact_html()}
                 </div>
                 <p style="font-size: 14px; color: #666;">
                     Best regards,<br>
