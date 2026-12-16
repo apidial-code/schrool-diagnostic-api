@@ -381,7 +381,7 @@ def send_brevo_email(to_email, to_name, subject, html_content):
 
 
 def booking_contact_html():
-    email = os.environ.get("BOOKING_SUPPORT_EMAIL", "").strip()
+    email = os.environ.get("BOOKING_SUPPORT_EMAIL", "5QHMPRO@gmail.com").strip()
     if not email:
         return ""
 
