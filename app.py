@@ -813,11 +813,17 @@ def cors_response(response, status=200):
     return response, status
 
 
-@app.route("/api/booking-slots", methods=["GET", "OPTIONS"])
-def booking_slots():
-    if request.method == "OPTIONS":
-        return cors_response(jsonify({"status": "ok"}), 200)
+BOOKING_ORIGINS = ["https://test.schrool.net"]
+BOOKING_ORIGINS.extend(
+    origin.strip()
+    for origin in os.environ.get("BOOKING_ADDITIONAL_ORIGINS", "").split(",")
+    if origin.strip()
+)
 
+
+@app.route("/api/booking-slots", methods=["GET"])
+@cross_origin(origins=BOOKING_ORIGINS, methods=["GET"])
+def booking_slots():
     try:
         with closing(booking_connection()) as conn:
             with conn:
@@ -833,17 +839,15 @@ def booking_slots():
                         {"booking_date": row[0].isoformat(), "booking_time": row[1]}
                         for row in cursor.fetchall()
                     ]
-        return cors_response(jsonify({"success": True, "booked_slots": booked_slots}), 200)
+        return jsonify({"success": True, "booked_slots": booked_slots}), 200
     except Exception as error:
         print("BOOKING SLOTS DB ERROR:", type(error).__name__)
-        return cors_response(jsonify({"success": False, "error": "Booking times are temporarily unavailable."}), 503)
+        return jsonify({"success": False, "error": "Booking times are temporarily unavailable."}), 503
 
 
-@app.route("/api/book-slot", methods=["POST", "OPTIONS"])
+@app.route("/api/book-slot", methods=["POST"])
+@cross_origin(origins=BOOKING_ORIGINS, methods=["POST"], allow_headers=["Content-Type"])
 def book_slot():
-    if request.method == "OPTIONS":
-        return cors_response(jsonify({"status": "ok"}), 200)
-
     try:
         data = request.get_json(silent=True) or {}
 
@@ -859,11 +863,11 @@ def book_slot():
         missing = [field for field in required_fields if not data.get(field)]
 
         if missing:
-            return cors_response(jsonify({
+            return jsonify({
                 "success": False,
                 "error": "Missing required fields",
                 "missing": missing
-            }), 400)
+            }), 400
 
         booking_date = str(data.get("booking_date")).strip()
         booking_time = str(data.get("booking_time")).strip()
@@ -933,14 +937,14 @@ def book_slot():
                             WHERE parent_email = %s
                         """, (parent_email,))
                         if cursor.fetchone():
-                            return cors_response(jsonify({
+                            return jsonify({
                                 "success": False,
                                 "error": "This email has already booked a consultation."
-                            }), 409)
-                        return cors_response(jsonify({
+                            }), 409
+                        return jsonify({
                             "success": False,
                             "error": "This slot is already booked."
-                        }), 409)
+                        }), 409
 
         qualifying = data.get("qualifying_answers") or data.get("qualifyingAnswers") or {}
         initial_answers = data.get("initial_answers") if isinstance(data.get("initial_answers"), dict) else {}
@@ -1038,7 +1042,7 @@ def book_slot():
             consultant_html
         )
 
-        return cors_response(jsonify({
+        return jsonify({
             "success": True,
             "message": "Booking confirmed",
             "booking": {
@@ -1047,14 +1051,14 @@ def book_slot():
             },
             "parent_email_result": parent_email_result,
             "consultant_email_result": consultant_email_result
-        }), 200)
+        }), 200
 
     except Exception as e:
         print("BOOK SLOT ERROR:", str(e))
-        return cors_response(jsonify({
+        return jsonify({
             "success": False,
             "error": str(e)
-        }), 500)
+        }), 500
 # ============================================================================
 # MAIN API ENDPOINT
 # ============================================================================
